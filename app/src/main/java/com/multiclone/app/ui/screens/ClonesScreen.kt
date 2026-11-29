@@ -83,8 +83,10 @@ fun ClonesScreen(
     val context = LocalContext.current
     val registry = remember { InstanceRegistryStore(context) }
     val engine = remember { VirtualSandboxEngine(context, registry) }
+    val scanner = remember { com.multiclone.app.androidintegration.InstalledAppScanner(context) }
 
     val clones = remember { mutableStateListOf<VirtualInstanceRecord>() }
+    val apps = remember { mutableStateListOf<com.multiclone.app.domain.InstalledAppInfo>() }
     var isLoading by remember { mutableStateOf(false) }
     var lastAction by remember { mutableStateOf<String?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -106,11 +108,34 @@ fun ClonesScreen(
         }
     }
 
-    fun launchClone(record: VirtualInstanceRecord) {
+    fun loadApps() {
         scope.launch {
-            // We need to find the app info first - for now just show message
+            try {
+                val result = withContext(Dispatchers.IO) { scanner.scanLaunchableApps() }
+                apps.clear()
+                apps.addAll(result)
+            } catch (e: Exception) {
+                // Silently ignore - we just won't have app info for launching
+            }
+        }
+    }
+
+    fun launchClone(record: VirtualInstanceRecord) {
+        val app = apps.firstOrNull { it.packageName == record.targetPackageName }
+        if (app == null) {
+            // Try to load apps first
+            loadApps()
+            errorMessage = "App info not loaded yet, please try again in a moment"
+            return
+        }
+        scope.launch {
             lastAction = "Launching ${record.customLabel}..."
-            // In real implementation, we'd need the app info
+            val result = withContext(Dispatchers.IO) { engine.launchInStubProcess(app, record) }
+            result.onSuccess { msg ->
+                lastAction = msg
+            }.onFailure { err ->
+                errorMessage = "Launch failed: ${err.message}"
+            }
         }
     }
 
@@ -126,9 +151,10 @@ fun ClonesScreen(
         }
     }
 
-    // Load clones on first composition
+    // Load clones and apps on first composition
     LaunchedEffect(Unit) {
         loadClones()
+        loadApps()
     }
 
     Surface(
