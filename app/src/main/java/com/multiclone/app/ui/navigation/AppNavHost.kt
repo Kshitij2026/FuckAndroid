@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import com.multiclone.app.ui.screens.ClonesScreen
 import com.multiclone.app.ui.screens.HomeScreen
 import com.multiclone.app.ui.screens.SettingsScreen
@@ -32,7 +33,16 @@ import com.multiclone.app.ui.screens.SettingsScreen
 @Composable
 fun AppNavHost() {
     val navController = rememberNavController()
-    var selectedTab by remember { mutableStateOf(0) }
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+
+    val items = listOf(
+        NavigationItem("home", "Home", Icons.Filled.Home),
+        NavigationItem("clones", "Clones", Icons.Filled.Build),
+        NavigationItem("settings", "Settings", Icons.Filled.Settings)
+    )
+
+    val selectedTab = items.indexOfFirst { currentRoute?.startsWith(it.route) == true }.let { if (it >= 0) it else 0 }
 
     NavHost(navController, startDestination = "home") {
         composable("home") {
@@ -53,31 +63,19 @@ fun AppNavHost() {
             )
         }
     }
-}
 
-// Bottom navigation bar
-@Composable
-fun BottomNavigationBar(
-    selectedTab: Int,
-    onTabSelected: (Int) -> Unit
-) {
-    val items = listOf(
-        NavigationItem("home", "Home", Icons.Filled.Home),
-        NavigationItem("clones", "Clones", Icons.Filled.Build),
-        NavigationItem("settings", "Settings", Icons.Filled.Settings)
-    )
-
+    // Bottom navigation bar - outside NavHost but observing nav state
     NavigationBar(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 0.dp),
+            .padding(bottom = 16.dp),
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         items.forEachIndexed { index, item ->
             NavigationBarItem(
                 selected = selectedTab == index,
-                onClick = { onTabSelected(index) },
+                onClick = { navController.navigate(item.route) { popUpTo(navController.graph.startDestinationId) { saveState = true } } },
                 icon = {
                     Icon(
                         imageVector = item.icon,

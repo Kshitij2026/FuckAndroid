@@ -17,7 +17,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.multiclone.app.ui.navigation.AppNavHost
-import com.multiclone.app.ui.navigation.BottomNavigationBar
 import com.multiclone.app.ui.theme.NothingTheme
 
 class MainActivity : ComponentActivity() {
@@ -38,23 +37,7 @@ fun MultiCloneApp() {
             modifier = androidx.compose.ui.Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
         ) {
-            AppContent()
+            AppNavHost()
         }
-    }
-}
-
-@Composable
-fun AppContent() {
-    var selectedTab by remember { mutableStateOf(0) }
-
-    Box(modifier = androidx.compose.ui.Modifier.fillMaxSize()) {
-        // Main navigation content
-        AppNavHost()
-
-        // Bottom navigation bar
-        BottomNavigationBar(
-            selectedTab = selectedTab,
-            onTabSelected = { selectedTab = it }
-        )
     }
 }
