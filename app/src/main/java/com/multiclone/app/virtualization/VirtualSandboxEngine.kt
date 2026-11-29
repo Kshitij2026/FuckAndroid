@@ -58,13 +58,22 @@ class VirtualSandboxEngine(
             return Result.failure(IllegalStateException("No launch activity found for ${app.packageName}"))
         }
 
-        val intent = Intent(context, StubVirtualActivity::class.java).apply {
-            putExtra(StubVirtualActivity.EXTRA_INSTANCE_ID, record.instanceId)
-            putExtra(StubVirtualActivity.EXTRA_CUSTOM_LABEL, record.customLabel)
-            putExtra(StubVirtualActivity.EXTRA_TARGET_PKG, spec.packageName)
-            putExtra(StubVirtualActivity.EXTRA_LAUNCH_ACTIVITY, spec.launchActivityName)
-            putExtra(StubVirtualActivity.EXTRA_DATA_ROOT, record.dataRootPath)
-            putStringArrayListExtra(StubVirtualActivity.EXTRA_APK_PATHS, ArrayList(spec.apkPaths))
+        val stubActivityClass = when (record.slotIndex) {
+            0 -> StubVirtualActivity0::class.java
+            1 -> StubVirtualActivity1::class.java
+            2 -> StubVirtualActivity2::class.java
+            3 -> StubVirtualActivity3::class.java
+            4 -> StubVirtualActivity4::class.java
+            else -> StubVirtualActivity0::class.java
+        }
+
+        val intent = Intent(context, stubActivityClass).apply {
+            putExtra(StubVirtualActivity0.EXTRA_INSTANCE_ID, record.instanceId)
+            putExtra(StubVirtualActivity0.EXTRA_CUSTOM_LABEL, record.customLabel)
+            putExtra(StubVirtualActivity0.EXTRA_TARGET_PKG, spec.packageName)
+            putExtra(StubVirtualActivity0.EXTRA_LAUNCH_ACTIVITY, spec.launchActivityName)
+            putExtra(StubVirtualActivity0.EXTRA_DATA_ROOT, record.dataRootPath)
+            putStringArrayListExtra(StubVirtualActivity0.EXTRA_APK_PATHS, ArrayList(spec.apkPaths))
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 

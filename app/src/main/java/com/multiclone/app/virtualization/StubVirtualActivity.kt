@@ -45,8 +45,7 @@ class StubVirtualActivity : AppCompatActivity() {
             )
         }
 
-        PocLogger.info(report.replace('
-', ' | '))
+        PocLogger.info(report.replace("\n", " | "))
 
         val textView = TextView(this).apply {
             setPadding(48, 64, 48, 64)

@@ -2,53 +2,42 @@ package com.multiclone.app.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.PorterDuffColorFilter
-import androidx.compose.ui.graphics.PorterDuff
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextAlign
+import androidx.compose.ui.text.TextOverflow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.multiclone.app.domain.CompatibilityTier
 import com.multiclone.app.domain.InstalledAppInfo
 import com.multiclone.app.ui.theme.IosCard
 import com.multiclone.app.ui.theme.IosSeparator
-import com.multiclone.app.ui.theme.MaterialTheme
-import com.multiclone.app.ui.theme.NothingElevation
-import com.multiclone.app.ui.theme.NothingShapes
 
 @Composable
 fun AppListItem(
@@ -78,17 +67,7 @@ fun AppListItem(
     IosCard(
         modifier = modifier
             .fillMaxWidth()
-            .padding(16.dp)
-            .animateSelection(isSelected)
-            .clickable(onClick = onClick)
-            .combinedClickable(
-                onClick = {},
-                onLongClick = onLongClick,
-                onDoubleClick = {},
-                onPress = { pressed ->
-                    // Scale animation on press
-                }
-            ),
+            .padding(16.dp),
         elevationLevel = if (isSelected) 2 else 1
     ) {
         Row(
@@ -101,25 +80,16 @@ fun AppListItem(
                 modifier = Modifier.size(60.dp),
                 contentAlignment = Alignment.Center
             ) {
-                try {
-                    val iconDrawable = context.packageManager.getApplicationIcon(app.packageName)
-                    val bitmap = iconDrawable.toBitmap()
-                    Image(
-                        bitmap = bitmap.asImageBitmap(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(60.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                    )
-                } catch (e: Exception) {
-                    Icon(
-                        imageVector = androidx.compose.material.icons.filled.Apps,
-                        contentDescription = null,
-                        modifier = Modifier.size(28.dp),
-                        tint = colors.onSurfaceVariant
-                    )
-                }
+                val iconDrawable = context.packageManager.getApplicationIcon(app.packageName)
+                val bitmap = iconDrawable.toBitmap()
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(60.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                )
             }
 
             // App Info
@@ -140,7 +110,7 @@ fun AppListItem(
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.onSurface,
                         maxLines = 1,
-                        overflow = androidx.compose.ui.text.TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis
                     )
                     if (cloneCount > 0) {
                         Badge(text = "$cloneCount", color = colors.tertiary)
@@ -152,7 +122,7 @@ fun AppListItem(
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = androidx.compose.ui.text.TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis
                 )
 
                 // Compatibility tier indicator
@@ -175,12 +145,12 @@ fun AppListItem(
 
                     if (!app.compatibilityNotes.isNullOrBlank()) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.filled.Info,
+                            imageVector = Icons.Filled.Info,
                             contentDescription = "Compatibility info",
                             modifier = Modifier
                                 .size(14.dp)
                                 .padding(start = 4.dp),
-                            tint = colors.onSurfaceVariant.copy(alpha = 0.6f)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                         )
                     }
                 }
@@ -196,19 +166,19 @@ fun AppListItem(
                     modifier = Modifier.padding(4.dp)
                 ) {
                     Icon(
-                        imageVector = androidx.compose.material.icons.filled.ContentCopy,
+                        imageVector = Icons.Filled.ContentCopy,
                         contentDescription = "Create clone",
                         tint = colors.primary
                     )
                 }
 
                 Icon(
-                    imageVector = androidx.compose.material.icons.filled.ArrowForwardIos,
+                    imageVector = Icons.Filled.ArrowForwardIos,
                     contentDescription = "Navigate",
                     modifier = Modifier
                         .size(20.dp)
                         .padding(end = 4.dp),
-                    tint = colors.onSurfaceVariant.copy(alpha = 0.4f)
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                 )
             }
         }
@@ -227,10 +197,7 @@ private fun Badge(text: String, color: Color) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = color.copy(alpha = 1f).let { c ->
-                // Calculate contrasting color
-                if (color.luminance() > 0.5) Color.Black else Color.White
-            }
+            color = if (color.toHSV()[2] > 0.5) Color.Black else Color.White
         )
     }
 }
@@ -238,8 +205,8 @@ private fun Badge(text: String, color: Color) {
 // Extension for bitmap conversion
 private fun android.graphics.drawable.Drawable.toBitmap(): android.graphics.Bitmap {
     val bitmap = android.graphics.Bitmap.createBitmap(
-        intrinsicWidth,
-        intrinsicHeight,
+        if (intrinsicWidth > 0) intrinsicWidth else 1,
+        if (intrinsicHeight > 0) intrinsicHeight else 1,
         android.graphics.Bitmap.Config.ARGB_8888
     )
     val canvas = android.graphics.Canvas(bitmap)
@@ -248,10 +215,6 @@ private fun android.graphics.drawable.Drawable.toBitmap(): android.graphics.Bitm
     return bitmap
 }
 
-// Selection animation modifier
-fun Modifier.animateSelection(isSelected: Boolean) = this
-    .graphicsLayer {
-        scaleX = if (isSelected) 0.98f else 1f
-        scaleY = if (isSelected) 0.98f else 1f
-    }
-    .animateContentSize()
+private fun android.graphics.Bitmap.asImageBitmap(): ImageBitmap {
+    return androidx.compose.ui.graphics.asImageBitmap(this)
+}

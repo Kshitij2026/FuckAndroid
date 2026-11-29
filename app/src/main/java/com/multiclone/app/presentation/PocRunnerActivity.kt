@@ -106,7 +106,6 @@ class PocRunnerActivity : AppCompatActivity() {
 
     private fun appendLog(line: String) {
         logs.add(PocLogger.info(line))
-        logView.text = logs.takeLast(35).joinToString("
-")
+        logView.text = logs.takeLast(35).joinToString("\n")
     }
 }

@@ -8,13 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,15 +20,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material.icons.filled.ArrowForwardIos
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,10 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.PorterDuffColorFilter
-import androidx.compose.ui.graphics.PorterDuff
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -51,18 +44,16 @@ import androidx.compose.ui.unit.sp
 import com.multiclone.app.ui.theme.GlyphAccent
 import com.multiclone.app.ui.theme.IosCard
 import com.multiclone.app.ui.theme.IosSeparator
-import com.multiclone.app.ui.theme.MaterialTheme
-import com.multiclone.app.ui.theme.NothingElevation
 import com.multiclone.app.ui.theme.NothingShapes
 
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit
 ) {
-    val darkThemeEnabled by remember { mutableStateOf(false) }
-    val hapticsEnabled by remember { mutableStateOf(true) }
-    val autoScanEnabled by remember { mutableStateOf(false) }
-    val maxClonesPerApp by remember { mutableStateOf(5) }
+    var darkThemeEnabled by remember { mutableStateOf(false) }
+    var hapticsEnabled by remember { mutableStateOf(true) }
+    var autoScanEnabled by remember { mutableStateOf(false) }
+    var maxClonesPerApp by remember { mutableStateOf(5) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -80,7 +71,7 @@ fun SettingsScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.filled.ArrowForwardIos,
+                            imageVector = androidx.compose.material.icons.filled.ArrowBack,
                             contentDescription = "Back",
                             tint = MaterialTheme.colorScheme.onSurface
                         )
@@ -106,11 +97,7 @@ fun SettingsScreen(
                         trailing = {
                             Switch(
                                 checked = darkThemeEnabled,
-                                onCheckedChange = { darkThemeEnabled = it },
-                                colors = androidx.compose.material3.SwitchDefaults.colors(
-                                    thumbColor = MaterialTheme.colorScheme.tertiary,
-                                    trackColor = MaterialTheme.colorScheme.primaryContainer
-                                )
+                                onCheckedChange = { darkThemeEnabled = it }
                             )
                         }
                     )
@@ -121,11 +108,7 @@ fun SettingsScreen(
                         trailing = {
                             Switch(
                                 checked = hapticsEnabled,
-                                onCheckedChange = { hapticsEnabled = it },
-                                colors = androidx.compose.material3.SwitchDefaults.colors(
-                                    thumbColor = MaterialTheme.colorScheme.tertiary,
-                                    trackColor = MaterialTheme.colorScheme.primaryContainer
-                                )
+                                onCheckedChange = { hapticsEnabled = it }
                             )
                         }
                     )
@@ -139,11 +122,7 @@ fun SettingsScreen(
                         trailing = {
                             Switch(
                                 checked = autoScanEnabled,
-                                onCheckedChange = { autoScanEnabled = it },
-                                colors = androidx.compose.material3.SwitchDefaults.colors(
-                                    thumbColor = MaterialTheme.colorScheme.tertiary,
-                                    trackColor = MaterialTheme.colorScheme.primaryContainer
-                                )
+                                onCheckedChange = { autoScanEnabled = it }
                             )
                         }
                     )
@@ -165,7 +144,7 @@ fun SettingsScreen(
                                     onClick = { if (maxClonesPerApp > 1) maxClonesPerApp-- }
                                 ) {
                                     Icon(
-                                        imageVector = androidx.compose.material.icons.filled.ContentCopy,
+                                        imageVector = Icons.Filled.Remove,
                                         contentDescription = "Decrease",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -174,7 +153,7 @@ fun SettingsScreen(
                                     onClick = { if (maxClonesPerApp < 10) maxClonesPerApp++ }
                                 ) {
                                     Icon(
-                                        imageVector = androidx.compose.material.icons.filled.Add,
+                                        imageVector = Icons.Filled.Add,
                                         contentDescription = "Increase",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -192,11 +171,7 @@ fun SettingsScreen(
                         trailing = {
                             Checkbox(
                                 checked = false,
-                                onCheckedChange = { },
-                                colors = androidx.compose.material3.CheckboxDefaults.colors(
-                                    checkedColor = MaterialTheme.colorScheme.tertiary,
-                                    uncheckedColor = MaterialTheme.colorScheme.outline
-                                )
+                                onCheckedChange = { }
                             )
                         }
                     )
@@ -207,11 +182,7 @@ fun SettingsScreen(
                         trailing = {
                             Checkbox(
                                 checked = false,
-                                onCheckedChange = { },
-                                colors = androidx.compose.material3.CheckboxDefaults.colors(
-                                    checkedColor = MaterialTheme.colorScheme.tertiary,
-                                    uncheckedColor = MaterialTheme.colorScheme.outline
-                                )
+                                onCheckedChange = { }
                             )
                         }
                     )
@@ -222,11 +193,7 @@ fun SettingsScreen(
                         titleColor = MaterialTheme.colorScheme.error,
                         trailing = {
                             Button(
-                                onClick = { /* Show confirmation dialog */ },
-                                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                                )
+                                onClick = { /* Show confirmation dialog */ }
                             ) {
                                 Text("Reset")
                             }
@@ -261,7 +228,7 @@ fun SettingsScreen(
                         subtitle = "View on GitHub",
                         trailing = {
                             Icon(
-                                imageVector = androidx.compose.material.icons.filled.ArrowForwardIos,
+                                imageVector = Icons.Filled.ArrowBack,
                                 contentDescription = "GitHub",
                                 modifier = Modifier.size(20.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)

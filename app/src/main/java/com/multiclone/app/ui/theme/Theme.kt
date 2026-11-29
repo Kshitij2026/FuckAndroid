@@ -2,7 +2,6 @@ package com.multiclone.app.ui.theme
 
 import android.app.Activity
 import android.content.Context
-import android.graphics.Color
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -15,8 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
@@ -52,7 +52,6 @@ private val NothingLightColorScheme = lightColorScheme(
     onSurfaceVariant = Color(0xFF6E6E73),  // iOS secondary label
     outline = Color(0xFFD1D1D6),           // iOS separator
     outlineVariant = Color(0xFFE5E5EA),
-    shadow = Color(0xFF000000),
     scrim = Color(0xFF000000),
     inverseSurface = Color(0xFF1C1C1E),
     inverseOnSurface = Color(0xFFFFFFFF),
@@ -85,7 +84,6 @@ private val NothingDarkColorScheme = darkColorScheme(
     onSurfaceVariant = Color(0xFF98989D),
     outline = Color(0xFF48484A),
     outlineVariant = Color(0xFF3A3A3C),
-    shadow = Color(0xFF000000),
     scrim = Color(0xFF000000),
     inverseSurface = Color(0xFFFFFFFF),
     inverseOnSurface = Color(0xFF000000),
@@ -210,55 +208,23 @@ val NothingShapes = androidx.compose.material3.Shapes(
     medium = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
     large = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
     extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-    extraLargeTop = androidx.compose.foundation.shape.RoundedCornerShape(
-        topStart = 24.dp, topEnd = 24.dp, bottomStart = 0.dp, bottomEnd = 0.dp
-    ),
+)
+
+// Shadow configuration data class
+data class CustomShadow(
+    val color: Color,
+    val offset: androidx.compose.ui.geometry.Offset,
+    val blur: androidx.compose.ui.unit.Dp
 )
 
 // Nothing Phone / iOS elevation shadows
-val NothingElevation = androidx.compose.material3.Elevation(
-    level0 = androidx.compose.material3.ElevationLevel(
-        shadow = Shadow(
-            color = Color(0x0D000000),
-            offset = androidx.compose.ui.geometry.Offset(0f, 0f),
-            blur = 0.dp
-        )
-    ),
-    level1 = androidx.compose.material3.ElevationLevel(
-        shadow = Shadow(
-            color = Color(0x14000000),
-            offset = androidx.compose.ui.geometry.Offset(0f, 2f),
-            blur = 8.dp
-        )
-    ),
-    level2 = androidx.compose.material3.ElevationLevel(
-        shadow = Shadow(
-            color = Color(0x1A000000),
-            offset = androidx.compose.ui.geometry.Offset(0f, 4f),
-            blur = 16.dp
-        )
-    ),
-    level3 = androidx.compose.material3.ElevationLevel(
-        shadow = Shadow(
-            color = Color(0x1F000000),
-            offset = androidx.compose.ui.geometry.Offset(0f, 8f),
-            blur = 24.dp
-        )
-    ),
-    level4 = androidx.compose.material3.ElevationLevel(
-        shadow = Shadow(
-            color = Color(0x24000000),
-            offset = androidx.compose.ui.geometry.Offset(0f, 12f),
-            blur = 32.dp
-        )
-    ),
-    level5 = androidx.compose.material3.ElevationLevel(
-        shadow = Shadow(
-            color = Color(0x29000000),
-            offset = androidx.compose.ui.geometry.Offset(0f, 16f),
-            blur = 40.dp
-        )
-    ),
+val NothingShadowElevations = listOf(
+    CustomShadow(Color(0x0D000000), androidx.compose.ui.geometry.Offset(0f, 0f), 0.dp),
+    CustomShadow(Color(0x14000000), androidx.compose.ui.geometry.Offset(0f, 2f), 8.dp),
+    CustomShadow(Color(0x1A000000), androidx.compose.ui.geometry.Offset(0f, 4f), 16.dp),
+    CustomShadow(Color(0x1F000000), androidx.compose.ui.geometry.Offset(0f, 8f), 24.dp),
+    CustomShadow(Color(0x24000000), androidx.compose.ui.geometry.Offset(0f, 12f), 32.dp),
+    CustomShadow(Color(0x29000000), androidx.compose.ui.geometry.Offset(0f, 16f), 40.dp),
 )
 
 @Composable
@@ -267,7 +233,6 @@ fun NothingTheme(
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) NothingDarkColorScheme else NothingLightColorScheme
-    val view = LocalView.current
     val context = LocalContext.current
 
     // Set system bar colors for Nothing/iOS aesthetic
@@ -297,16 +262,16 @@ fun IosCard(
     content: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val elevations = NothingElevation
     val shape = MaterialTheme.shapes.large
+    val shadow = NothingShadowElevations.getOrElse(elevationLevel) { NothingShadowElevations[0] }
 
     androidx.compose.material3.Surface(
         modifier = modifier
-            .fillMaxWidth()
+            .androidx.compose.foundation.layout.fillMaxWidth()
             .clip(shape),
         color = colors.surface,
-        shadowElevation = elevations["level$elevationLevel"]?.shadow?.blur ?: 0.dp,
-        tonalElevation = elevations["level$elevationLevel"]?.shadow?.blur ?: 0.dp,
+        shadowElevation = shadow.blur,
+        tonalElevation = shadow.blur,
         shape = shape,
         content = content
     )
@@ -320,9 +285,9 @@ fun IosSeparator(
     endIndent: androidx.compose.ui.unit.Dp = 16.dp
 ) {
     val colors = MaterialTheme.colorScheme
-    androidx.compose.foundation.layout.Box(
+    Box(
         modifier = modifier
-            .fillMaxWidth()
+            .androidx.compose.foundation.layout.fillMaxWidth()
             .height(0.5.dp)
             .padding(start = startIndent, end = endIndent)
             .background(colors.outlineVariant)
@@ -336,22 +301,10 @@ fun GlyphAccent(
     size: androidx.compose.ui.unit.Dp = 8.dp,
     color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.tertiary
 ) {
-    androidx.compose.foundation.layout.Box(
+    Box(
         modifier = modifier
             .size(size)
             .clip(androidx.compose.foundation.shape.CircleShape)
             .background(color)
     )
 }
-
-// Haptic feedback helper
-fun androidx.compose.ui.Modifier.iosHapticFeedback(
-    style: androidx.compose.ui.hapticfeedback.HapticFeedbackType = androidx.compose.ui.hapticfeedback.HapticFeedbackType.Light
-) = this.combinedClickable(
-    onClick = {},
-    onLongClick = {},
-    onDoubleClick = {},
-    onPress = {
-        it?.performHapticFeedback(style)
-    }
-)

@@ -21,6 +21,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -33,33 +34,31 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.launched
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.PorterDuffColorFilter
-import androidx.compose.ui.graphics.PorterDuff
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.multiclone.app.data.InstanceRegistryStore
 import com.multiclone.app.domain.VirtualInstanceRecord
 import com.multiclone.app.ui.components.AppIcon
+import com.multiclone.app.ui.components.CommonComponents
 import com.multiclone.app.ui.theme.GlyphAccent
 import com.multiclone.app.ui.theme.IosCard
 import com.multiclone.app.ui.theme.IosSeparator
-import com.multiclone.app.ui.theme.MaterialTheme
-import com.multiclone.app.ui.theme.NothingElevation
-import com.multiclone.app.ui.theme.NothingShapes
 import com.multiclone.app.virtualization.VirtualSandboxEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -75,17 +74,20 @@ fun ClonesScreen(
     val engine = remember { VirtualSandboxEngine(context, registry) }
 
     val clones by remember { mutableStateListOf<VirtualInstanceRecord>() }
-    val isLoading by remember { mutableStateOf(false) }
-    val lastAction by remember { mutableStateOf<String?>(null) }
-    val errorMessage by remember { mutableStateOf<String?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
+    var lastAction by remember { mutableStateOf<String?>(null) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    launched(key1 = Unit, block = {
+    // Load clones on first composition
+    LaunchedEffect(Unit) {
         loadClones()
-    })
+    }
 
+    @Composable
     fun loadClones() {
         isLoading = true
-        lifecycleScope.launch {
+        val scope = rememberCoroutineScope()
+        scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) { registry.loadAll() }
                 clones.clear()
@@ -98,16 +100,20 @@ fun ClonesScreen(
         }
     }
 
+    @Composable
     fun launchClone(record: VirtualInstanceRecord) {
-        lifecycleScope.launch {
+        val scope = rememberCoroutineScope()
+        scope.launch {
             // We need to find the app info first - for now just show message
             lastAction = "Launching ${record.customLabel}..."
             // In real implementation, we'd need the app info
         }
     }
 
+    @Composable
     fun deleteClone(record: VirtualInstanceRecord) {
-        lifecycleScope.launch {
+        val scope = rememberCoroutineScope()
+        scope.launch {
             val success = withContext(Dispatchers.IO) { registry.deleteInstance(record) }
             if (success) {
                 lastAction = "Deleted: ${record.customLabel}"
@@ -142,7 +148,7 @@ fun ClonesScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         if (clones.isNotEmpty()) {
-                            Badge(text = "${clones.size}")
+                            CommonComponents.Badge(text = "${clones.size}")
                         }
                     }
                 },
@@ -172,26 +178,32 @@ fun ClonesScreen(
 
             Box(modifier = Modifier.fillMaxSize()) {
                 if (isLoading) {
-                    LoadingState()
+                    CommonComponents.LoadingState("Loading clones...")
                 } else if (errorMessage != null) {
-                    ErrorState(message = errorMessage!!, onRetry = loadClones)
+                    CommonComponents.ErrorState(message = errorMessage!!, onRetry = { loadClones() })
                 } else if (clones.isEmpty()) {
-                    EmptyState()
+                    CommonComponents.EmptyState(
+                        icon = androidx.compose.material.icons.filled.Build,
+                        title = "No Clones Yet",
+                        message = "Create your first app clone from the Home screen.",
+                        onAction = {},
+                        actionLabel = ""
+                    )
                 } else {
                     CloneList(
                         clones = clones,
-                        onLaunch = ::launchClone,
-                        onDelete = ::deleteClone
+                        onLaunch = { record -> launchClone(record) },
+                        onDelete = { record -> deleteClone(record) }
                     )
                 }
             }
 
             if (lastAction != null) {
-                ActionToast(message = lastAction!!, onDismiss = { lastAction = null })
+                CommonComponents.ActionToast(message = lastAction!!, onDismiss = { lastAction = null })
             }
 
             if (errorMessage != null) {
-                ErrorToast(message = errorMessage!!, onDismiss = { errorMessage = null })
+                CommonComponents.ErrorToast(message = errorMessage!!, onDismiss = { errorMessage = null })
             }
         }
     }
@@ -324,169 +336,6 @@ fun CloneItem(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun Badge(text: String) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier
-            .padding(horizontal = 8.dp, vertical = 2.dp)
-            .background(colors.tertiary, RoundedCornerShape(10.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.onTertiary
-        )
-    }
-}
-
-@Composable
-fun LoadingState() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            CircularProgressIndicator(
-                color = MaterialTheme.colorScheme.tertiary,
-                strokeWidth = 3.dp
-            )
-            Text(
-                text = "Loading clones...",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-fun EmptyState() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-            modifier = Modifier.padding(32.dp)
-        ) {
-            Box(
-                modifier = Modifier.size(80.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = androidx.compose.material.icons.filled.Build,
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f)
-                )
-            }
-            Text(
-                text = "No Clones Yet",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = androidx.compose.ui.text.TextAlign.Center
-            )
-            Text(
-                text = "Create your first app clone from the Home screen.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = androidx.compose.ui.text.TextAlign.Center
-            )
-        }
-    }
-}
-
-@Composable
-fun ErrorState(message: String, onRetry: () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.padding(32.dp)
-        ) {
-            Icon(
-                imageVector = androidx.compose.material.icons.filled.Info,
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.error
-            )
-            Text(
-                text = "Error",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = androidx.compose.ui.text.TextAlign.Center
-            )
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = androidx.compose.ui.text.TextAlign.Center
-            )
-            Button(onClick = onRetry) {
-                Text("Retry")
-            }
-        }
-    }
-}
-
-@Composable
-fun ActionToast(message: String, onDismiss: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-            .align(Alignment.BottomCenter),
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        androidx.compose.material3.Snackbar(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            action = { Text("Dismiss", onClick = onDismiss) },
-            dismissAction = { onDismiss() },
-            backgroundColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            actionColor = MaterialTheme.colorScheme.tertiary
-        ) {
-            Text(text = message, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-@Composable
-fun ErrorToast(message: String, onDismiss: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-            .align(Alignment.TopCenter),
-        contentAlignment = Alignment.TopCenter
-    ) {
-        androidx.compose.material3.Snackbar(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            action = { Text("Dismiss", onClick = onDismiss) },
-            dismissAction = { onDismiss() },
-            backgroundColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-            actionColor = MaterialTheme.colorScheme.error
-        ) {
-            Text(text = message, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

@@ -8,48 +8,43 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.launched
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.PorterDuffColorFilter
-import androidx.compose.ui.graphics.PorterDuff
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextAlign
+import androidx.compose.ui.text.TextOverflow
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.multiclone.app.androidintegration.InstalledAppScanner
@@ -59,11 +54,15 @@ import com.multiclone.app.domain.InstalledAppInfo
 import com.multiclone.app.domain.VirtualInstanceRecord
 import com.multiclone.app.ui.components.AppIcon
 import com.multiclone.app.ui.components.AppListItem
+import com.multiclone.app.ui.components.ActionToast
+import com.multiclone.app.ui.components.EmptyState
+import com.multiclone.app.ui.components.ErrorState
+import com.multiclone.app.ui.components.ErrorToast
+import com.multiclone.app.ui.components.FabButton
+import com.multiclone.app.ui.components.LoadingState
 import com.multiclone.app.ui.theme.GlyphAccent
 import com.multiclone.app.ui.theme.IosCard
 import com.multiclone.app.ui.theme.IosSeparator
-import com.multiclone.app.ui.theme.MaterialTheme
-import com.multiclone.app.ui.theme.NothingTheme
 import com.multiclone.app.virtualization.VirtualSandboxEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -79,23 +78,19 @@ fun HomeScreen(
     val registry = remember { InstanceRegistryStore(context) }
     val engine = remember { VirtualSandboxEngine(context, registry) }
 
-    val apps by remember { mutableStateListOf<InstalledAppInfo>() }
-    val clones by remember { mutableStateListOf<VirtualInstanceRecord>() }
-    val isLoading by remember { mutableStateOf(false) }
-    val selectedApp by remember { mutableStateOf<InstalledAppInfo?>(null) }
-    val errorMessage by remember { mutableStateOf<String?>(null) }
-    val lastAction by remember { mutableStateOf<String?>(null) }
+    val apps = remember { mutableStateListOf<InstalledAppInfo>() }
+    val clones = remember { mutableStateListOf<VirtualInstanceRecord>() }
+    var isLoading by remember { mutableStateOf(false) }
+    var selectedApp by remember { mutableStateOf<InstalledAppInfo?>(null) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var lastAction by remember { mutableStateOf<String?>(null) }
 
-    // Load apps on first composition
-    launched(key1 = Unit, block = {
-        loadApps()
-        loadClones()
-    })
+    val coroutineScope = rememberCoroutineScope()
 
     fun loadApps() {
         isLoading = true
         errorMessage = null
-        lifecycleScope.launch {
+        coroutineScope.launch {
             try {
                 val result = withContext(Dispatchers.IO) { scanner.scanLaunchableApps() }
                 apps.clear()
@@ -109,11 +104,17 @@ fun HomeScreen(
     }
 
     fun loadClones() {
-        lifecycleScope.launch {
+        coroutineScope.launch {
             val result = withContext(Dispatchers.IO) { registry.loadAll() }
             clones.clear()
             clones.addAll(result)
         }
+    }
+
+    // Load apps on first composition
+    LaunchedEffect(Unit) {
+        loadApps()
+        loadClones()
     }
 
     fun createClone(app: InstalledAppInfo) {
@@ -126,7 +127,7 @@ fun HomeScreen(
             return
         }
 
-        lifecycleScope.launch {
+        coroutineScope.launch {
             val result = withContext(Dispatchers.IO) {
                 engine.createVirtualInstance(
                     app = app,
@@ -149,7 +150,7 @@ fun HomeScreen(
             errorMessage = "Target app not found"
             return
         }
-        lifecycleScope.launch {
+        coroutineScope.launch {
             val result = withContext(Dispatchers.IO) { engine.launchInStubProcess(app, record) }
             result.onSuccess { msg ->
                 lastAction = msg
@@ -183,7 +184,7 @@ fun HomeScreen(
                 actions = {
                     IconButton(onClick = onNavigateToSettings) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.filled.Settings,
+                            imageVector = Icons.Filled.Settings,
                             contentDescription = "Settings",
                             tint = MaterialTheme.colorScheme.onSurface
                         )
@@ -196,7 +197,7 @@ fun HomeScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = androidx.compose.material.icons.filled.Build,
+                                imageVector = Icons.Filled.Build,
                                 contentDescription = "My Clones",
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
@@ -220,23 +221,23 @@ fun HomeScreen(
             // Content
             Box(modifier = Modifier.fillMaxSize()) {
                 if (isLoading) {
-                    LoadingState()
+                    LoadingState("Scanning installed apps...")
                 } else if (errorMessage != null) {
-                    ErrorState(message = errorMessage!!, onRetry = loadApps)
+                    ErrorState(message = errorMessage!!, onRetry = { loadApps() })
                 } else if (apps.isEmpty()) {
-                    EmptyState(onScan = loadApps)
+                    EmptyState(onAction = { loadApps() }, actionLabel = "Scan Apps")
                 } else {
                     AppList(
                         apps = apps,
                         clones = clones,
-                        onCreateClone = ::createClone,
-                        onLaunchClone = ::launchClone,
+                        onCreateClone = { app -> createClone(app) },
+                        onLaunchClone = { record -> launchClone(record) },
                         onAppClick = { app -> selectedApp = app }
                     )
                 }
 
                 // Floating Action Button
-                FabButton(onClick = loadApps)
+                FabButton(onClick = { loadApps() })
             }
 
             // Toast-like feedback
@@ -247,112 +248,6 @@ fun HomeScreen(
             // Error toast
             if (errorMessage != null) {
                 ErrorToast(message = errorMessage!!, onDismiss = { errorMessage = null })
-            }
-        }
-    }
-}
-
-@Composable
-fun LoadingState() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            CircularProgressIndicator(
-                color = MaterialTheme.colorScheme.tertiary,
-                strokeWidth = 3.dp
-            )
-            Text(
-                text = "Scanning installed apps...",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-fun EmptyState(onScan: () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-            modifier = Modifier.padding(32.dp)
-        ) {
-            Box(
-                modifier = Modifier.size(80.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = androidx.compose.material.icons.filled.Apps,
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f)
-                )
-            }
-            Text(
-                text = "No Apps Found",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = androidx.compose.ui.text.TextAlign.Center
-            )
-            Text(
-                text = "Pull to refresh or tap the button below to scan for installed applications.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = androidx.compose.ui.text.TextAlign.Center
-            )
-            Button(
-                onClick = onScan,
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.tertiary,
-                    contentColor = MaterialTheme.colorScheme.onTertiary
-                )
-            ) {
-                Text("Scan Apps")
-            }
-        }
-    }
-}
-
-@Composable
-fun ErrorState(message: String, onRetry: () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.padding(32.dp)
-        ) {
-            Icon(
-                imageVector = androidx.compose.material.icons.filled.Info,
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.error
-            )
-            Text(
-                text = "Something went wrong",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = androidx.compose.ui.text.TextAlign.Center
-            )
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = androidx.compose.ui.text.TextAlign.Center
-            )
-            Button(onClick = onRetry) {
-                Text("Retry")
             }
         }
     }
@@ -384,84 +279,6 @@ fun AppList(
                     // Show app details dialog
                 }
             )
-        }
-    }
-}
-
-@Composable
-fun FabButton(onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        contentAlignment = Alignment.BottomEnd
-    ) {
-        androidx.compose.material3.FloatingActionButton(
-            onClick = onClick,
-            containerColor = MaterialTheme.colorScheme.tertiary,
-            contentColor = MaterialTheme.colorScheme.onTertiary,
-            shape = RoundedCornerShape(28.dp),
-            elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(
-                defaultElevation = 8.dp,
-                pressedElevation = 12.dp,
-                focusedElevation = 12.dp,
-                hoveredElevation = 12.dp,
-                disabledElevation = 0.dp
-            )
-        ) {
-            Icon(
-                imageVector = androidx.compose.material.icons.filled.Refresh,
-                contentDescription = "Refresh apps",
-                modifier = Modifier.size(24.dp)
-            )
-        }
-    }
-}
-
-@Composable
-fun ActionToast(message: String, onDismiss: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-            .align(Alignment.BottomCenter),
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        androidx.compose.material3.Snackbar(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            action = { Text("Dismiss", onClick = onDismiss) },
-            dismissAction = { onDismiss() },
-            backgroundColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            actionColor = MaterialTheme.colorScheme.tertiary
-        ) {
-            Text(text = message, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-@Composable
-fun ErrorToast(message: String, onDismiss: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-            .align(Alignment.TopCenter),
-        contentAlignment = Alignment.TopCenter
-    ) {
-        androidx.compose.material3.Snackbar(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            action = { Text("Dismiss", onClick = onDismiss) },
-            dismissAction = { onDismiss() },
-            backgroundColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-            actionColor = MaterialTheme.colorScheme.error
-        ) {
-            Text(text = message, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

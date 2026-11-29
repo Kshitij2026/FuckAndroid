@@ -11,18 +11,12 @@
     <path
         android:fillColor="#FFFFFF"
         android:pathData="M64,32 A32,32 0 1,1 64,31.99 Z" />
-    <rect
+    <!-- Cross glyph - vertical bar -->
+    <path
         android:fillColor="#FF6B35"
-        android:x="56"
-        android:y="44"
-        android:width="16"
-        android:height="40"
-        android:rx="8" />
-    <rect
+        android:pathData="M56,44 L72,44 L72,84 L56,84 Z M56,44 A8,8 0 0,1 64,36 L64,92 A8,8 0 0,1 56,100 L56,44 Z" />
+    <!-- Cross glyph - horizontal bar -->
+    <path
         android:fillColor="#FF6B35"
-        android:x="40"
-        android:y="56"
-        android:width="48"
-        android:height="16"
-        android:rx="8" />
+        android:pathData="M40,56 L88,56 L88,72 L40,72 Z M40,56 A8,8 0 0,0 32,64 L24,64 A8,8 0 0,0 16,72 L16,64 A8,8 0 0,0 8,56 L8,52 A8,8 0 0,1 16,44 L24,44 A8,8 0 0,1 32,52 L40,52 A8,8 0 0,1 40,56 Z" />
 </vector>

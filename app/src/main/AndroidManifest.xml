@@ -18,7 +18,6 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="MultiClone"
-        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.MultiClone"
         tools:targetApi="31">
@@ -37,14 +36,14 @@
 
         <!-- Dedicated virtual stub processes (slots 0..4 = up to 5 concurrent virtual instances) -->
         <activity
-            android:name=".virtualization.StubVirtualActivity"
+            android:name=".virtualization.StubVirtualActivity0"
             android:exported="false"
             android:process=":vproc0"
             android:taskAffinity=":vtask0"
             android:theme="@style/Theme.MultiClone.Stub" />
 
         <activity
-            android:name=".virtualization.StubVirtualActivity"
+            android:name=".virtualization.StubVirtualActivity1"
             android:exported="false"
             android:label="Clone Slot 2"
             android:process=":vproc1"
@@ -52,7 +51,7 @@
             android:theme="@style/Theme.MultiClone.Stub" />
 
         <activity
-            android:name=".virtualization.StubVirtualActivity"
+            android:name=".virtualization.StubVirtualActivity2"
             android:exported="false"
             android:label="Clone Slot 3"
             android:process=":vproc2"
@@ -60,7 +59,7 @@
             android:theme="@style/Theme.MultiClone.Stub" />
 
         <activity
-            android:name=".virtualization.StubVirtualActivity"
+            android:name=".virtualization.StubVirtualActivity3"
             android:exported="false"
             android:label="Clone Slot 4"
             android:process=":vproc3"
@@ -68,7 +67,7 @@
             android:theme="@style/Theme.MultiClone.Stub" />
 
         <activity
-            android:name=".virtualization.StubVirtualActivity"
+            android:name=".virtualization.StubVirtualActivity4"
             android:exported="false"
             android:label="Clone Slot 5"
             android:process=":vproc4"
