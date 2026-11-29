@@ -29,6 +29,7 @@ jobs:
           api-level: 35
           ndk-version: r27c
           build-tools-version: '35.0.0'
+          cmdline-tools-version: 'latest'
           emulator: false
 
       - name: Grant execute permission for gradlew
