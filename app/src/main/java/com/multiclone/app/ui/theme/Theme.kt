@@ -3,7 +3,15 @@ package com.multiclone.app.ui.theme
 import android.app.Activity
 import android.content.Context
 import android.os.Build
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -15,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -267,7 +276,7 @@ fun IosCard(
 
     androidx.compose.material3.Surface(
         modifier = modifier
-            .androidx.compose.foundation.layout.fillMaxWidth()
+            .fillMaxWidth()
             .clip(shape),
         color = colors.surface,
         shadowElevation = shadow.blur,
@@ -287,7 +296,7 @@ fun IosSeparator(
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier
-            .androidx.compose.foundation.layout.fillMaxWidth()
+            .fillMaxWidth()
             .height(0.5.dp)
             .padding(start = startIndent, end = endIndent)
             .background(colors.outlineVariant)

@@ -1,10 +1,27 @@
 package com.multiclone.app.ui.navigation
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -45,41 +62,41 @@ fun BottomNavigationBar(
     onTabSelected: (Int) -> Unit
 ) {
     val items = listOf(
-        NavigationItem("home", "Home", androidx.compose.material.icons.filled.Apps),
-        NavigationItem("clones", "Clones", androidx.compose.material.icons.filled.Build),
-        NavigationItem("settings", "Settings", androidx.compose.material.icons.filled.Settings)
+        NavigationItem("home", "Home", Icons.Filled.Home),
+        NavigationItem("clones", "Clones", Icons.Filled.Build),
+        NavigationItem("settings", "Settings", Icons.Filled.Settings)
     )
 
-    androidx.compose.material3.NavigationBar(
-        modifier = androidx.compose.ui.Modifier
+    NavigationBar(
+        modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = androidx.compose.ui.unit.dp(0)),
-        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
-        contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+            .padding(bottom = 0.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         items.forEachIndexed { index, item ->
-            androidx.compose.material3.NavigationBarItem(
+            NavigationBarItem(
                 selected = selectedTab == index,
                 onClick = { onTabSelected(index) },
                 icon = {
-                    androidx.compose.material3.Icon(
+                    Icon(
                         imageVector = item.icon,
                         contentDescription = null,
-                        modifier = androidx.compose.ui.Modifier.size(24.dp),
+                        modifier = Modifier.size(24.dp),
                         tint = if (selectedTab == index)
-                            androidx.compose.material3.MaterialTheme.colorScheme.tertiary
+                            MaterialTheme.colorScheme.tertiary
                         else
-                            androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+                            MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
                 label = {
-                    androidx.compose.material3.Text(
+                    Text(
                         text = item.label,
-                        style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall,
                         color = if (selectedTab == index)
-                            androidx.compose.material3.MaterialTheme.colorScheme.tertiary
+                            MaterialTheme.colorScheme.tertiary
                         else
-                            androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+                            MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
                 alwaysShowLabel = true
@@ -91,5 +108,5 @@ fun BottomNavigationBar(
 data class NavigationItem(
     val route: String,
     val label: String,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector
+    val icon: ImageVector
 )

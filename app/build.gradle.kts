@@ -70,7 +70,7 @@ dependencies {
 
     // Material 3 & Compose
     implementation(platform("androidx.compose:compose-bom:2024.09.00"))
-    implementation("androidx.compose.material3:material3:1.6.7")
+    implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material3:material3-window-size-class")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
@@ -78,6 +78,7 @@ dependencies {
     implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.runtime:runtime-livedata")
     implementation("androidx.compose.runtime:runtime-rxjava3")
+    implementation("androidx.compose.ui:ui-text")
 
     // Material Icons
     implementation("androidx.compose.material:material-icons-extended")

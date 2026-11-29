@@ -25,15 +25,18 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ArrowForwardIos
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -49,13 +52,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextAlign
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.multiclone.app.data.InstanceRegistryStore
 import com.multiclone.app.domain.VirtualInstanceRecord
 import com.multiclone.app.ui.components.AppIcon
-import com.multiclone.app.ui.components.CommonComponents
+import com.multiclone.app.ui.components.LoadingState
+import com.multiclone.app.ui.components.EmptyState
+import com.multiclone.app.ui.components.ErrorState
+import com.multiclone.app.ui.components.ActionToast
+import com.multiclone.app.ui.components.ErrorToast
+import com.multiclone.app.ui.components.Badge
 import com.multiclone.app.ui.theme.GlyphAccent
 import com.multiclone.app.ui.theme.IosCard
 import com.multiclone.app.ui.theme.IosSeparator
@@ -64,6 +74,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ClonesScreen(
     onNavigateBack: () -> Unit,
@@ -73,20 +84,15 @@ fun ClonesScreen(
     val registry = remember { InstanceRegistryStore(context) }
     val engine = remember { VirtualSandboxEngine(context, registry) }
 
-    val clones by remember { mutableStateListOf<VirtualInstanceRecord>() }
+    val clones = remember { mutableStateListOf<VirtualInstanceRecord>() }
     var isLoading by remember { mutableStateOf(false) }
     var lastAction by remember { mutableStateOf<String?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    // Load clones on first composition
-    LaunchedEffect(Unit) {
-        loadClones()
-    }
+    val scope = rememberCoroutineScope()
 
-    @Composable
     fun loadClones() {
         isLoading = true
-        val scope = rememberCoroutineScope()
         scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) { registry.loadAll() }
@@ -100,9 +106,7 @@ fun ClonesScreen(
         }
     }
 
-    @Composable
     fun launchClone(record: VirtualInstanceRecord) {
-        val scope = rememberCoroutineScope()
         scope.launch {
             // We need to find the app info first - for now just show message
             lastAction = "Launching ${record.customLabel}..."
@@ -110,9 +114,7 @@ fun ClonesScreen(
         }
     }
 
-    @Composable
     fun deleteClone(record: VirtualInstanceRecord) {
-        val scope = rememberCoroutineScope()
         scope.launch {
             val success = withContext(Dispatchers.IO) { registry.deleteInstance(record) }
             if (success) {
@@ -122,6 +124,11 @@ fun ClonesScreen(
                 errorMessage = "Failed to delete clone"
             }
         }
+    }
+
+    // Load clones on first composition
+    LaunchedEffect(Unit) {
+        loadClones()
     }
 
     Surface(
@@ -137,7 +144,7 @@ fun ClonesScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.filled.Build,
+                            imageVector = Icons.Filled.Build,
                             contentDescription = null,
                             modifier = Modifier.size(24.dp),
                             tint = MaterialTheme.colorScheme.tertiary
@@ -148,14 +155,14 @@ fun ClonesScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         if (clones.isNotEmpty()) {
-                            CommonComponents.Badge(text = "${clones.size}")
+                            Badge(text = "${clones.size}")
                         }
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.filled.ArrowForwardIos,
+                            imageVector = Icons.Filled.ArrowForwardIos,
                             contentDescription = "Back",
                             tint = MaterialTheme.colorScheme.onSurface
                         )
@@ -164,7 +171,7 @@ fun ClonesScreen(
                 actions = {
                     IconButton(onClick = onNavigateToSettings) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.filled.Settings,
+                            imageVector = Icons.Filled.Settings,
                             contentDescription = "Settings",
                             tint = MaterialTheme.colorScheme.onSurface
                         )
@@ -178,12 +185,12 @@ fun ClonesScreen(
 
             Box(modifier = Modifier.fillMaxSize()) {
                 if (isLoading) {
-                    CommonComponents.LoadingState("Loading clones...")
+                    LoadingState("Loading clones...")
                 } else if (errorMessage != null) {
-                    CommonComponents.ErrorState(message = errorMessage!!, onRetry = { loadClones() })
+                    ErrorState(message = errorMessage!!, onRetry = { loadClones() })
                 } else if (clones.isEmpty()) {
-                    CommonComponents.EmptyState(
-                        icon = androidx.compose.material.icons.filled.Build,
+                    EmptyState(
+                        icon = Icons.Filled.Build,
                         title = "No Clones Yet",
                         message = "Create your first app clone from the Home screen.",
                         onAction = {},
@@ -199,11 +206,11 @@ fun ClonesScreen(
             }
 
             if (lastAction != null) {
-                CommonComponents.ActionToast(message = lastAction!!, onDismiss = { lastAction = null })
+                ActionToast(message = lastAction!!, onDismiss = { lastAction = null })
             }
 
             if (errorMessage != null) {
-                CommonComponents.ErrorToast(message = errorMessage!!, onDismiss = { errorMessage = null })
+                ErrorToast(message = errorMessage!!, onDismiss = { errorMessage = null })
             }
         }
     }
@@ -282,7 +289,7 @@ fun CloneItem(
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onSurface,
                     maxLines = 1,
-                    overflow = androidx.compose.ui.text.TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis
                 )
 
                 Text(
@@ -290,7 +297,7 @@ fun CloneItem(
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = androidx.compose.ui.text.TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis
                 )
 
                 Text(
@@ -305,7 +312,7 @@ fun CloneItem(
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant.copy(alpha = 0.5f),
                     maxLines = 1,
-                    overflow = androidx.compose.ui.text.TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -319,7 +326,7 @@ fun CloneItem(
                     modifier = Modifier.padding(4.dp)
                 ) {
                     Icon(
-                        imageVector = androidx.compose.material.icons.filled.PlayArrow,
+                        imageVector = Icons.Filled.PlayArrow,
                         contentDescription = "Launch clone",
                         tint = colors.tertiary
                     )
@@ -330,7 +337,7 @@ fun CloneItem(
                     modifier = Modifier.padding(4.dp)
                 ) {
                     Icon(
-                        imageVector = androidx.compose.material.icons.filled.Delete,
+                        imageVector = Icons.Filled.Delete,
                         contentDescription = "Delete clone",
                         tint = colors.error
                     )

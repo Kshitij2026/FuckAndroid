@@ -25,12 +25,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextAlign
-import androidx.compose.ui.text.TextOverflow
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -197,9 +196,17 @@ private fun Badge(text: String, color: Color) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = if (color.toHSV()[2] > 0.5) Color.Black else Color.White
+            color = if (color.luminance() > 0.5f) Color.Black else Color.White
         )
     }
+}
+
+// Helper extension to get luminance
+private fun Color.luminance(): Float {
+    val r = red * 0.2126f
+    val g = green * 0.7152f
+    val b = blue * 0.0722f
+    return r + g + b
 }
 
 // Extension for bitmap conversion
@@ -213,8 +220,4 @@ private fun android.graphics.drawable.Drawable.toBitmap(): android.graphics.Bitm
     setBounds(0, 0, canvas.width, canvas.height)
     draw(canvas)
     return bitmap
-}
-
-private fun android.graphics.Bitmap.asImageBitmap(): ImageBitmap {
-    return androidx.compose.ui.graphics.asImageBitmap(this)
 }
