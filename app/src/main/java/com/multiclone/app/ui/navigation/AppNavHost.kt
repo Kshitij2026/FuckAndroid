@@ -1,5 +1,8 @@
 package com.multiclone.app.ui.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,61 +47,69 @@ fun AppNavHost() {
 
     val selectedTab = items.indexOfFirst { currentRoute?.startsWith(it.route) == true }.let { if (it >= 0) it else 0 }
 
-    NavHost(navController, startDestination = "home") {
-        composable("home") {
-            HomeScreen(
-                onNavigateToClones = { navController.navigate("clones") },
-                onNavigateToSettings = { navController.navigate("settings") }
-            )
+    Column(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.weight(1f)) {
+            NavHost(navController, startDestination = "home") {
+                composable("home") {
+                    HomeScreen(
+                        onNavigateToClones = { navController.navigate("clones") },
+                        onNavigateToSettings = { navController.navigate("settings") }
+                    )
+                }
+                composable("clones") {
+                    ClonesScreen(
+                        onNavigateBack = { navController.popBackStack() },
+                        onNavigateToSettings = { navController.navigate("settings") }
+                    )
+                }
+                composable("settings") {
+                    SettingsScreen(
+                        onNavigateBack = { navController.popBackStack() }
+                    )
+                }
+            }
         }
-        composable("clones") {
-            ClonesScreen(
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToSettings = { navController.navigate("settings") }
-            )
-        }
-        composable("settings") {
-            SettingsScreen(
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-    }
 
-    // Bottom navigation bar - outside NavHost but observing nav state
-    NavigationBar(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 16.dp),
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
-    ) {
-        items.forEachIndexed { index, item ->
-            NavigationBarItem(
-                selected = selectedTab == index,
-                onClick = { navController.navigate(item.route) { popUpTo(navController.graph.startDestinationId) { saveState = true } } },
-                icon = {
-                    Icon(
-                        imageVector = item.icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                        tint = if (selectedTab == index)
-                            MaterialTheme.colorScheme.tertiary
-                        else
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
-                label = {
-                    Text(
-                        text = item.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (selectedTab == index)
-                            MaterialTheme.colorScheme.tertiary
-                        else
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
-                alwaysShowLabel = true
-            )
+        // Bottom navigation bar
+        NavigationBar(
+            modifier = Modifier.fillMaxWidth(),
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ) {
+            items.forEachIndexed { index, item ->
+                NavigationBarItem(
+                    selected = selectedTab == index,
+                    onClick = {
+                        navController.navigate(item.route) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    icon = {
+                        Icon(
+                            imageVector = item.icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                            tint = if (selectedTab == index)
+                                MaterialTheme.colorScheme.tertiary
+                            else
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = item.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (selectedTab == index)
+                                MaterialTheme.colorScheme.tertiary
+                            else
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    alwaysShowLabel = true
+                )
+            }
         }
     }
 }
