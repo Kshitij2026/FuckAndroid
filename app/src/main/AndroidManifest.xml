@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -13,13 +14,21 @@
 
     <application
         android:allowBackup="false"
-        android:label="MultiClone PoC"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="MultiClone"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Material3.DayNight.NoActionBar">
+        android:theme="@style/Theme.MultiClone"
+        tools:targetApi="31">
 
         <activity
-            android:name=".presentation.PocRunnerActivity"
-            android:exported="true">
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.MultiClone"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -31,35 +40,40 @@
             android:name=".virtualization.StubVirtualActivity"
             android:exported="false"
             android:process=":vproc0"
-            android:taskAffinity=":vtask0" />
+            android:taskAffinity=":vtask0"
+            android:theme="@style/Theme.MultiClone.Stub" />
 
         <activity
             android:name=".virtualization.StubVirtualActivity"
             android:exported="false"
             android:label="Clone Slot 2"
             android:process=":vproc1"
-            android:taskAffinity=":vtask1" />
+            android:taskAffinity=":vtask1"
+            android:theme="@style/Theme.MultiClone.Stub" />
 
         <activity
             android:name=".virtualization.StubVirtualActivity"
             android:exported="false"
             android:label="Clone Slot 3"
             android:process=":vproc2"
-            android:taskAffinity=":vtask2" />
+            android:taskAffinity=":vtask2"
+            android:theme="@style/Theme.MultiClone.Stub" />
 
         <activity
             android:name=".virtualization.StubVirtualActivity"
             android:exported="false"
             android:label="Clone Slot 4"
             android:process=":vproc3"
-            android:taskAffinity=":vtask3" />
+            android:taskAffinity=":vtask3"
+            android:theme="@style/Theme.MultiClone.Stub" />
 
         <activity
             android:name=".virtualization.StubVirtualActivity"
             android:exported="false"
             android:label="Clone Slot 5"
             android:process=":vproc4"
-            android:taskAffinity=":vtask4" />
+            android:taskAffinity=":vtask4"
+            android:theme="@style/Theme.MultiClone.Stub" />
     </application>
 
 </manifest>

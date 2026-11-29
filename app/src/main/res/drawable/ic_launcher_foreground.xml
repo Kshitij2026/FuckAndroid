@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Nothing Phone Glyph-inspired MultiClone icon -->
+    <path
+        android:fillColor="#FF6B35"
+        android:pathData="M54,18 A36,36 0 1,1 54,17.99 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,30 A24,24 0 1,1 54,29.99 Z" />
+    <!-- Clone/split indicator -->
+    <rect
+        android:fillColor="#FF6B35"
+        android:x="46"
+        android:y="42"
+        android:width="16"
+        android:height="24"
+        android:rx="4" />
+    <rect
+        android:fillColor="#FF6B35"
+        android:x="34"
+        android:y="54"
+        android:width="40"
+        android:height="16"
+        android:rx="4" />
+</vector>

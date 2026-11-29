@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <!-- Nothing Phone Glyph-inspired icon -->
+    <path
+        android:fillColor="#FF6B35"
+        android:pathData="M64,16 A48,48 0 1,1 64,15.99 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M64,32 A32,32 0 1,1 64,31.99 Z" />
+    <rect
+        android:fillColor="#FF6B35"
+        android:x="56"
+        android:y="44"
+        android:width="16"
+        android:height="40"
+        android:rx="8" />
+    <rect
+        android:fillColor="#FF6B35"
+        android:x="40"
+        android:y="56"
+        android:width="48"
+        android:height="16"
+        android:rx="8" />
+</vector>

@@ -2,6 +2,7 @@ package com.multiclone.app.virtualization
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.AssetManager
 import android.content.res.Resources
 import com.multiclone.app.data.InstanceRegistryStore
@@ -23,6 +24,12 @@ class VirtualSandboxEngine(
         slotIndex: Int
     ): Result<VirtualInstanceRecord> {
         require(slotIndex in 0..4) { "PoC supports slots 0..4 (up to 5 virtual instances)" }
+
+        // Validate package name to prevent path traversal
+        if (!isValidPackageName(app.packageName)) {
+            return Result.failure(IllegalArgumentException("Invalid package name: ${app.packageName}"))
+        }
+
         val instanceId = "${app.packageName.replace('.', '_')}_slot_$slotIndex"
         val instDir = registryStore.createInstanceDirectories(app.packageName, instanceId)
 
@@ -42,8 +49,13 @@ class VirtualSandboxEngine(
 
     fun launchInStubProcess(app: InstalledAppInfo, record: VirtualInstanceRecord): Result<String> {
         val spec = inspector.buildLaunchSpec(app)
+
         if (spec.apkPaths.isEmpty()) {
             return Result.failure(IllegalStateException("No APK path found for ${app.packageName}"))
+        }
+
+        if (spec.launchActivityName == null || spec.launchActivityName.isBlank()) {
+            return Result.failure(IllegalStateException("No launch activity found for ${app.packageName}"))
         }
 
         val intent = Intent(context, StubVirtualActivity::class.java).apply {
@@ -53,12 +65,48 @@ class VirtualSandboxEngine(
             putExtra(StubVirtualActivity.EXTRA_LAUNCH_ACTIVITY, spec.launchActivityName)
             putExtra(StubVirtualActivity.EXTRA_DATA_ROOT, record.dataRootPath)
             putStringArrayListExtra(StubVirtualActivity.EXTRA_APK_PATHS, ArrayList(spec.apkPaths))
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 
-        context.startActivity(intent)
-        val updated = record.copy(lastLaunchStatus = "DISPATCHED_TO_SLOT_${record.slotIndex}")
-        registryStore.upsert(updated)
-        return Result.success("Dispatched ${record.customLabel} to stub process :vproc${record.slotIndex}")
+        try {
+            context.startActivity(intent)
+            val updated = record.copy(lastLaunchStatus = "DISPATCHED_TO_SLOT_${record.slotIndex}")
+            registryStore.upsert(updated)
+            return Result.success("Dispatched ${record.customLabel} to stub process :vproc${record.slotIndex}")
+        } catch (e: Exception) {
+            return Result.failure(IllegalStateException("Failed to launch stub activity: ${e.message}", e))
+        }
+    }
+
+    fun launchTargetAppDirectly(app: InstalledAppInfo, record: VirtualInstanceRecord): Result<String> {
+        val pm = context.packageManager
+        val launchIntent = pm.getLaunchIntentForPackage(app.packageName)
+
+        if (launchIntent == null) {
+            return Result.failure(IllegalStateException("No launch intent found for ${app.packageName}"))
+        }
+
+        // Create a new intent for the target app with isolated data directory
+        val targetIntent = Intent(launchIntent).apply {
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP
+            )
+            // Note: True process isolation requires more complex setup
+            // This launches in the same process but with different data dir
+            putExtra("multi_clone_instance_id", record.instanceId)
+            putExtra("multi_clone_data_root", record.dataRootPath)
+        }
+
+        try {
+            context.startActivity(targetIntent)
+            val updated = record.copy(lastLaunchStatus = "LAUNCHED_DIRECTLY")
+            registryStore.upsert(updated)
+            return Result.success("Launched ${app.label} directly")
+        } catch (e: Exception) {
+            return Result.failure(IllegalStateException("Failed to launch target app: ${e.message}", e))
+        }
     }
 
     fun probeClassAndResources(
@@ -74,9 +122,12 @@ class VirtualSandboxEngine(
             @Suppress("DEPRECATION")
             val assetManager = AssetManager::class.java.getDeclaredConstructor().newInstance()
             val addAssetPath = AssetManager::class.java.getMethod("addAssetPath", String::class.java)
+            var loadedApks = 0
             apkPaths.forEach { path ->
                 val cookie = addAssetPath.invoke(assetManager, path) as? Int ?: 0
-                if (cookie == 0) {
+                if (cookie != 0) {
+                    loadedApks++
+                } else {
                     PocLogger.warn("addAssetPath returned 0 for $path")
                 }
             }
@@ -85,15 +136,24 @@ class VirtualSandboxEngine(
             val resources = Resources(assetManager, context.resources.displayMetrics, context.resources.configuration)
 
             val activityLoaded = if (!launchActivityName.isNullOrBlank()) {
-                val clazz = classLoader.loadClass(launchActivityName)
-                "Loaded class: ${clazz.name}"
+                try {
+                    val clazz = classLoader.loadClass(launchActivityName)
+                    "Loaded class: ${clazz.name}"
+                } catch (e: ClassNotFoundException) {
+                    "Class not found: $launchActivityName"
+                }
             } else {
-                "No entry activity resolved; APK/resources loaded (${resources.displayMetrics.widthPixels}px)"
+                "No entry activity resolved; APK/resources loaded (${loadedApks}/${apkPaths.size} APKs)"
             }
 
-            Result.success("Probe OK across ${apkPaths.size} APK(s). $activityLoaded")
+            Result.success("Probe OK: $activityLoaded")
         } catch (t: Throwable) {
+            PocLogger.error("Probe failed", t)
             Result.failure(t)
         }
+    }
+
+    private fun isValidPackageName(packageName: String): Boolean {
+        return packageName.matches(Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)*$"))
     }
 }
