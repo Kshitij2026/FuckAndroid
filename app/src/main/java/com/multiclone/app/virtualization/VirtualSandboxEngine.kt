@@ -87,6 +87,12 @@ class VirtualSandboxEngine(
         }
     }
 
+    /**
+     * DEPRECATED: This method redirected to the installed original app via
+     * getLaunchIntentForPackage. It is kept only for reference but must NOT be used.
+     * The stub activities now perform real class/resource loading instead.
+     */
+    @Deprecated("Redirects to original app; use launchInStubProcess instead")
     fun launchTargetAppDirectly(app: InstalledAppInfo, record: VirtualInstanceRecord): Result<String> {
         val pm = context.packageManager
         val launchIntent = pm.getLaunchIntentForPackage(app.packageName)

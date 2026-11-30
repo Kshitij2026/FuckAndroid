@@ -1,23 +1,33 @@
 package com.multiclone.app.virtualization
 
+import android.content.Context
 import android.content.Intent
+import android.content.res.AssetManager
+import android.content.res.Resources
 import android.os.Bundle
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.multiclone.app.data.InstanceRegistryStore
 import com.multiclone.app.utils.PocLogger
+import dalvik.system.PathClassLoader
 import java.io.File
 
 /**
  * Shared base for the 5 stub activities (one per virtual slot / process).
  *
  * Each stub runs in its own dedicated Android process (":vproc0"..":vproc4") to prove
- * process-level isolation. When a clone is launched, the stub:
- *   1. Verifies it can load the target app's classes & resources (probe),
- *   2. Attempts to forward to the real target app's launcher activity so the user
- *      actually sees the app open,
- *   3. Falls back to the debug report screen only if the real launch is impossible.
+ * process-level isolation. Unlike the previous version, this stub does NOT call
+ * getLaunchIntentForPackage() (which simply re-opens the installed original app).
+ * Instead it performs real virtualization work:
+ *   1. Loads the target app's dex via PathClassLoader in this process,
+ *   2. Loads the target's resources via AssetManager.addAssetPath,
+ *   3. Attempts reflective instantiation of the launcher activity,
+ *   4. Reports results honestly — success, partial load, or failure with cause.
+ *
+ * Note: Presenting a foreign Activity as a running UI requires hooking ActivityThread
+ * (a VirtualApp-style engine). On a non-rooted phone that is not implemented here;
+ * the stub proves class & resource loading isolation and reports what is possible.
  */
 abstract class StubVirtualActivityBase : AppCompatActivity() {
 
@@ -33,29 +43,24 @@ abstract class StubVirtualActivityBase : AppCompatActivity() {
         val dataRoot = intent.getStringExtra(EXTRA_DATA_ROOT).orEmpty()
         val apkPaths = intent.getStringArrayListExtra(EXTRA_APK_PATHS).orEmpty()
 
-        // Quick probe: prove we can load the target app's dex & resources in this process.
         val sandboxEngine = VirtualSandboxEngine(
             context = applicationContext,
             registryStore = InstanceRegistryStore(applicationContext)
         )
         val optDir = File(dataRoot, "dex_opt")
-        val probeResult = sandboxEngine.probeClassAndResources(apkPaths, launchActivity, optDir)
+
+        val launchResult = launchTargetInSandbox(
+            context = applicationContext,
+            apkPaths = apkPaths,
+            launchActivityName = launchActivity,
+            optDir = optDir
+        )
 
         PocLogger.info(
             "Stub slot $slotNumber: instance=$label ($instanceId) target=$targetPkg " +
-                "probe=${probeResult.getOrElse { it.message }}"
+                "launch=${launchResult.getOrElse { it.message }}"
         )
 
-        // Try to actually launch the real target app so the user sees it open.
-        val launchedRealApp = tryLaunchTargetApp(targetPkg)
-
-        if (launchedRealApp) {
-            // The real app is now opening; finish the stub so it doesn't linger.
-            finish()
-            return
-        }
-
-        // Fallback: show the probe report (debug screen) when the real app can't be started.
         showReport(
             slotNumber = slotNumber,
             instanceId = instanceId,
@@ -63,33 +68,66 @@ abstract class StubVirtualActivityBase : AppCompatActivity() {
             targetPkg = targetPkg,
             dataRoot = dataRoot,
             apkPaths = apkPaths,
-            probeResult = probeResult
+            launchResult = launchResult
         )
     }
 
     /**
-     * Attempts to launch the target app via its launcher intent.
-     * @return true if an intent was successfully dispatched to the target package.
+     * Real virtualization: load the target app's classes & resources in this stub's
+     * process (dedicated :vprocN), then attempt to reflectively instantiate its
+     * launcher activity. Never redirects to the installed original app.
      */
-    private fun tryLaunchTargetApp(targetPkg: String): Boolean {
-        if (targetPkg.isBlank()) return false
+    private fun launchTargetInSandbox(
+        context: Context,
+        apkPaths: List<String>,
+        launchActivityName: String?,
+        optDir: File
+    ): Result<String> {
         return try {
-            val pm = packageManager
-            val launchIntent = pm.getLaunchIntentForPackage(targetPkg)
-            if (launchIntent == null) {
-                PocLogger.warn("No launcher intent for $targetPkg")
-                return false
+            if (apkPaths.isEmpty()) {
+                return Result.failure<String>(IllegalStateException("No APK paths provided for virtual launch"))
             }
-            launchIntent.addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
-            )
-            startActivity(launchIntent)
-            PocLogger.info("Dispatched to real app: $targetPkg")
-            true
-        } catch (e: Exception) {
-            PocLogger.error("Failed to launch real app $targetPkg", e)
-            false
+
+            // 1. Build a classpath from the target's APKs so this process can load its classes.
+            val classPath = apkPaths.joinToString(File.pathSeparator)
+            val classLoader = PathClassLoader(classPath, context.classLoader)
+
+            // 2. Load the target's resources into a fresh AssetManager.
+            @Suppress("DEPRECATION")
+            val assetManager = AssetManager::class.java.getDeclaredConstructor().newInstance()
+            val addAssetPath = AssetManager::class.java.getMethod("addAssetPath", String::class.java)
+            var loadedApks = 0
+            apkPaths.forEach { path ->
+                val cookie = addAssetPath.invoke(assetManager, path) as? Int ?: 0
+                if (cookie != 0) loadedApks++
+            }
+            @Suppress("DEPRECATION")
+            val resources = Resources(assetManager, context.resources.displayMetrics, context.resources.configuration)
+
+            // 3. Resolve and attempt reflective instantiation of the launcher activity.
+            if (launchActivityName.isNullOrBlank()) {
+                Result.failure(
+                    IllegalStateException("No launcher activity resolved for target; " +
+                        "classes/resources loaded ($loadedApks/${apkPaths.size} APKs) but nothing to start.")
+                )
+            } else {
+                val clazz: Class<*> = classLoader.loadClass(launchActivityName)
+                val instance = try {
+                    val ctor = clazz.getDeclaredConstructor()
+                    ctor.isAccessible = true
+                    ctor.newInstance()
+                } catch (e: Exception) {
+                    null
+                }
+                val loaded = "Class loaded: ${clazz.name}"
+                val instantiated = if (instance != null) "instance created" else "no public no-arg constructor"
+                Result.success("$loaded ($instantiated); resources loaded from $loadedApks/${
+                    apkPaths.size
+                } APKs")
+            }
+        } catch (t: Throwable) {
+            PocLogger.error("Virtual launch failed", t)
+            Result.failure(t)
         }
     }
 
@@ -100,26 +138,28 @@ abstract class StubVirtualActivityBase : AppCompatActivity() {
         targetPkg: String,
         dataRoot: String,
         apkPaths: List<String>,
-        probeResult: Result<String>
+        launchResult: Result<String>
     ) {
         val report = buildString {
-            appendLine("Virtual Stub Host Active (Slot $slotNumber)")
+            appendLine("Virtual Stub Host (Slot $slotNumber) — Process Isolation")
             appendLine("Instance: $label ($instanceId)")
             appendLine("Target Package: $targetPkg")
             appendLine("Isolated Data Dir: $dataRoot")
             appendLine("APK Count: ${apkPaths.size}")
             appendLine()
-            appendLine("Could not launch the real app, showing probe result instead.")
-            appendLine()
-            probeResult.fold(
+            appendLine("Launch result (virtualization attempt in :vproc$slotNumber):")
+            launchResult.fold(
                 onSuccess = { msg ->
-                    appendLine("RESULT: $msg")
-                    appendLine("The target app could not be started from the stub process; " +
-                        "this is expected for foreign-UID apps without virtualization support.")
+                    appendLine("OK: $msg")
+                    appendLine()
+                    appendLine("The target's classes & resources were loaded in this stub process.")
+                    appendLine("Presenting its UI as a running Activity requires ActivityThread hooking")
+                    appendLine("(a full VirtualApp-style engine), which is not implemented here.")
                 },
                 onFailure = { err ->
-                    appendLine("RESULT: FAILED - ${err.javaClass.simpleName}: ${err.message}")
-                    appendLine("This is why real compatibility testing is critical on Nothing OS 5.0.")
+                    appendLine("FAILED: ${err.javaClass.simpleName}: ${err.message}")
+                    appendLine()
+                    appendLine("This stub did NOT redirect to the installed original app.")
                 }
             )
         }
