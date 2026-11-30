@@ -48,8 +48,15 @@ fun AppNavHost() {
     val selectedTab = items.indexOfFirst { currentRoute?.startsWith(it.route) == true }.let { if (it >= 0) it else 0 }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.weight(1f)) {
-            NavHost(navController, startDestination = "home") {
+        Box(modifier = Modifier
+            .fillMaxSize()
+            .weight(1f)
+        ) {
+            NavHost(
+                navController,
+                startDestination = "home",
+                modifier = Modifier.fillMaxSize()
+            ) {
                 composable("home") {
                     HomeScreen(
                         onNavigateToClones = { navController.navigate("clones") },
