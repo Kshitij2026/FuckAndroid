@@ -68,12 +68,12 @@ class VirtualSandboxEngine(
         }
 
         val intent = Intent(context, stubActivityClass).apply {
-            putExtra(StubVirtualActivity0.EXTRA_INSTANCE_ID, record.instanceId)
-            putExtra(StubVirtualActivity0.EXTRA_CUSTOM_LABEL, record.customLabel)
-            putExtra(StubVirtualActivity0.EXTRA_TARGET_PKG, spec.packageName)
-            putExtra(StubVirtualActivity0.EXTRA_LAUNCH_ACTIVITY, spec.launchActivityName)
-            putExtra(StubVirtualActivity0.EXTRA_DATA_ROOT, record.dataRootPath)
-            putStringArrayListExtra(StubVirtualActivity0.EXTRA_APK_PATHS, ArrayList(spec.apkPaths))
+            putExtra(StubVirtualActivityBase.EXTRA_INSTANCE_ID, record.instanceId)
+            putExtra(StubVirtualActivityBase.EXTRA_CUSTOM_LABEL, record.customLabel)
+            putExtra(StubVirtualActivityBase.EXTRA_TARGET_PKG, spec.packageName)
+            putExtra(StubVirtualActivityBase.EXTRA_LAUNCH_ACTIVITY, spec.launchActivityName)
+            putExtra(StubVirtualActivityBase.EXTRA_DATA_ROOT, record.dataRootPath)
+            putStringArrayListExtra(StubVirtualActivityBase.EXTRA_APK_PATHS, ArrayList(spec.apkPaths))
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 
